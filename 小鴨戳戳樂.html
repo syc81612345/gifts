@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>小鴨店長數位戳戳樂</title>
+  <style>
+    /* ==========================================================================
+       1. 基礎設計變數與系統圓體字型 (100% 離線，不載入外部字型或 CDN)
+       ========================================================================== */
+    :root {
+      --bg-sky: #E0F7FA;
+      --bg-pond: #FFF9C4;
+      --frame-outer: #F59E0B;
+      --frame-inner: #D97706;
+      --frame-bg: #FEF3C7;
+      --text-dark: #3E2723;
+      --text-muted: #6D4C41;
+
+      /* 四大獎項高對比色票（方便關主與小幫手快速辨識） */
+      --snack-bg: #F59E0B;
+      --snack-dark: #D97706;
+      --snack-text: #FFFFFF;
+
+      --stationery-bg: #1E88E5;
+      --stationery-dark: #1565C0;
+      --stationery-text: #FFFFFF;
+
+      --plush-bg: #EC4899;
+      --plush-dark: #BE185D;
+      --plush-text: #FFFFFF;
+
+      --block-bg: #7C3AED;
+      --block-dark: #5B21B6;
+      --block-gold: #FACC15;
+      --block-text: #FFFFFF;
+
+      --shadow-sm: 0 2px 6px rgba(62, 39, 35, 0.12);
+      --shadow-md: 0 6px 16px rgba(62, 39, 35, 0.16);
+      --shadow-lg: 0 14px 36px rgba(62, 39, 35, 0.28);
+
+      --font-main: "PingFang TC", "Microsoft JhengHei", "Heiti TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-main);
+      color: var(--text-dark);
+      background: linear-gradient(160deg, var(--bg-sky) 0%, #E8F5E9 45%, var(--bg-pond) 100%);
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* 背景池塘波紋裝飾 */
+    .pond-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+      overflow: hidden;
+    }
+
+    /* ==========================================================================
+       2. 頂部控制列 (Header Bar)
+       ========================================================================== */
+    .header-bar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      margin: 12px 18px 6px 18px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 3px solid #FFD54F;
+      border-radius: 22px;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-duck {
+      width: 44px;
+      height: 44px;
+      flex-shrink: 0;
+      animation: gentleBob 2.6s ease-in-out infinite;
+    }
+
+    .brand-title {
+      font-size: clamp(1.2rem, 2.1vw, 1.6rem);
+      font-weight: 900;
+      color: #E65100;
+      letter-spacing: 1px;
+      text-shadow: 0 1px 0 #FFF8E1;
+    }
+
+    /* 剩餘獎品數量計數區 */
+    .counters {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #FFF8E1;
+      padding: 6px 10px;
+      border-radius: 16px;
+      border: 2px solid #FFE082;
+      flex-wrap: wrap;
+    }
+
+    .counter-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.14);
+    }
+
+    .counter-pill.snack { background: var(--snack-bg); color: var(--snack-text); }
+    .counter-pill.stationery { background: var(--stationery-bg); color: var(--stationery-text); }
+    .counter-pill.plush { background: var(--plush-bg); color: var(--plush-text); }
+    .counter-pill.block {
+      background: linear-gradient(135deg, #8B5CF6, #6D28D9);
+      color: #FEF08A;
+      border: 1.5px solid #FACC15;
+    }
+
+    .counter-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text-dark);
+      font-size: 0.95rem;
+      font-weight: 900;
+    }
+
+    /* 右側工具按鈕群 */
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-tool {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 14px;
+      border: 2px solid #FFE082;
+      background: #FFFDE7;
+      color: var(--text-dark);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+      box-shadow: 0 3px 0 #FBC02D;
+    }
+
+    .btn-tool:hover {
+      background: #FFF59D;
+      transform: translateY(-1px);
+    }
+
+    .btn-tool:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #FBC02D;
+    }
+
+    .btn-tool.muted {
+      background: #ECEFF1;
+      border-color: #CFD8DC;
+      color: #607D8B;
+      box-shadow: 0 3px 0 #B0BEC5;
+    }
+
+    .btn-tool.btn-reset {
+      background: #FFEBEE;
+      border-color: #FFCDD2;
+      color: #C62828;
+      box-shadow: 0 3px 0 #EF9A9A;
+    }
+
+    .btn-tool.btn-reset:hover {
+      background: #FFCDD2;
+    }
+
+    /* ==========================================================================
+       3. 主遊戲盤面區域 (統一可愛小鴨造型戳戳樂)
+       ========================================================================== */
+    .main-stage {
+      position: relative;
+      z-index: 5;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 18px 16px 18px;
+    }
+
+    .board-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 1120px;
+      height: 100%;
+      max-height: 720px;
+      background: linear-gradient(145deg, #FFB300 0%, #F57C00 100%);
+      padding: 14px;
+      border-radius: 28px;
+      box-shadow: var(--shadow-lg), inset 0 3px 0 rgba(255, 255, 255, 0.45);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .poke-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+      gap: 8px;
+      padding: 12px;
+      background: #795548;
+      border-radius: 18px;
+      box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: opacity 0.2s ease;
+    }
+
+    .poke-grid.locked {
+      pointer-events: none;
+    }
+
+    /* 單一戳戳樂格子 */
+    .poke-cell {
+      position: relative;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-family: inherit;
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+      outline: none;
+    }
+
+    /* 統一可愛小鴨暖黃造型紙面 */
+    .poke-cell.unpoked {
+      background: linear-gradient(155deg, #FFFDE7 0%, #FFF59D 55%, #FFE082 100%);
+      border: 2.5px dashed #F59E0B;
+      box-shadow: 0 3px 0 #D97706, inset 0 2px 5px rgba(255, 255, 255, 0.9);
+    }
+
+    .poke-cell.unpoked:hover {
+      transform: translateY(-2px) scale(1.04);
+      background: linear-gradient(155deg, #FFFFFF 0%, #FFF9C4 60%, #FFE082 100%);
+      box-shadow: 0 6px 12px rgba(217, 119, 6, 0.32), inset 0 2px 6px #FFFFFF;
+      z-index: 2;
+    }
+
+    .poke-cell.unpoked:active {
+      transform: scale(0.92);
+      box-shadow: 0 1px 0 #D97706;
+    }
+
+    .cell-number {
+      position: relative;
+      z-index: 2;
+      font-size: clamp(1.05rem, 1.9vw, 1.55rem);
+      font-weight: 900;
+      color: #5D4037;
+      text-shadow: 0 1.5px 0 rgba(255, 255, 255, 0.95);
+      line-height: 1;
+    }
+
+    .cell-watermark {
+      position: absolute;
+      right: 4px;
+      bottom: 3px;
+      width: 18px;
+      height: 18px;
+      opacity: 0.45;
+      pointer-events: none;
+    }
+
+    /* 已戳開的凹陷紙洞 */
+    .poke-cell.poked {
+      background: #4E342E;
+      border: 2px solid #3E2723;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.55);
+      cursor: default;
+      gap: 2px;
+    }
+
+    .torn-edge-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .poked-num-tag {
+      position: relative;
+      z-index: 2;
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: #D7CCC8;
+      opacity: 0.85;
+    }
+
+    .poked-badge {
+      position: relative;
+      z-index: 2;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: clamp(0.68rem, 0.95vw, 0.84rem);
+      font-weight: 900;
+      white-space: nowrap;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .poked-badge.snack { background: var(--snack-bg); color: var(--snack-text); }
+    .poked-badge.stationery { background: var(--stationery-bg); color: var(--stationery-text); }
+    .poked-badge.plush { background: var(--plush-bg); color: var(--plush-text); }
+    .poked-badge.block {
+      background: linear-gradient(135deg, #8B5CF6, #6D28D9);
+      color: #FEF08A;
+      border: 1px solid #FACC15;
+    }
+
+    /* 全部戳完覆蓋層 */
+    .complete-overlay {
+      position: absolute;
+      inset: 14px;
+      border-radius: 18px;
+      background: rgba(255, 253, 231, 0.95);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 8;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .complete-overlay.show {
+      display: flex;
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .complete-title {
+      font-size: clamp(1.6rem, 3vw, 2.3rem);
+      font-weight: 900;
+      color: #E65100;
+    }
+
+    .btn-primary-large {
+      padding: 14px 32px;
+      border-radius: 18px;
+      border: none;
+      background: linear-gradient(180deg, #FFCA28 0%, #FFB300 100%);
+      color: var(--text-dark);
+      font-family: inherit;
+      font-size: 1.25rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #E65100, var(--shadow-md);
+      transition: transform 0.12s ease;
+    }
+
+    .btn-primary-large:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #E65100;
+    }
+
+    /* ==========================================================================
+       4. 彈跳視窗共用遮罩與樣式 (結果視窗 / 設定視窗 / 確認視窗)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(38, 24, 18, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    /* 結果彈跳視窗卡片 */
+    .result-card {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      background: #FFFDF7;
+      border: 5px solid #FFCA28;
+      border-radius: 30px;
+      padding: 26px 24px 24px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      animation: popIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .result-duck-wrap {
+      width: 96px;
+      height: 96px;
+      margin-top: -10px;
+      margin-bottom: 4px;
+      animation: happyJump 0.8s ease-in-out infinite alternate;
+    }
+
+    .result-heading {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    /* 超大高對比獎品橫幅 */
+    .prize-banner {
+      width: 100%;
+      padding: 22px 18px;
+      border-radius: 22px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 6px 0 rgba(0, 0, 0, 0.18);
+    }
+
+    .prize-banner.snack {
+      background: linear-gradient(145deg, #FBBF24 0%, #D97706 100%);
+      color: #FFFFFF;
+    }
+
+    .prize-banner.stationery {
+      background: linear-gradient(145deg, #3B82F6 0%, #1D4ED8 100%);
+      color: #FFFFFF;
+    }
+
+    .prize-banner.plush {
+      background: linear-gradient(145deg, #F472B6 0%, #DB2777 100%);
+      color: #FFFFFF;
+    }
+
+    .prize-banner.block {
+      background: linear-gradient(145deg, #8B5CF6 0%, #5B21B6 100%);
+      color: #FEF08A;
+      border: 4px solid #FACC15;
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.65), 0 6px 0 #4C1D95;
+    }
+
+    .prize-main-title {
+      font-size: clamp(2rem, 4.5vw, 2.75rem);
+      font-weight: 900;
+      letter-spacing: 2px;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .prize-sub-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      opacity: 0.95;
+    }
+
+    /* 找關主領取獎勵視覺提醒 */
+    .stamp-reminder {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: #FFF3E0;
+      border: 2.5px dashed #FB8C00;
+      color: #E65100;
+      font-size: 1.15rem;
+      font-weight: 900;
+      margin-bottom: 18px;
+    }
+
+    .result-action-area {
+      width: 100%;
+      padding-top: 14px;
+      border-top: 2px solid #F3E5AB;
+    }
+
+    .btn-next-student {
+      width: 100%;
+      padding: 15px 20px;
+      border-radius: 18px;
+      border: none;
+      background: linear-gradient(180deg, #43A047 0%, #2E7D32 100%);
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 1.3rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 5px 0 #1B5E20, var(--shadow-md);
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+
+    .btn-next-student:hover {
+      filter: brightness(1.06);
+    }
+
+    .btn-next-student:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #1B5E20;
+    }
+
+    /* 設定與確認對話框 */
+    .dialog-card {
+      width: 100%;
+      max-width: 460px;
+      background: #FFFFFF;
+      border: 4px solid #FFD54F;
+      border-radius: 26px;
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      animation: popIn 0.24s ease-out;
+    }
+
+    .dialog-title {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--text-dark);
+      margin-bottom: 6px;
+    }
+
+    .dialog-desc {
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-bottom: 16px;
+      line-height: 1.45;
+    }
+
+    .setting-row {
+      display: grid;
+      grid-template-columns: 105px 72px 54px 1fr;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: #FFFDF7;
+      border: 2px solid #FFE082;
+      margin-bottom: 10px;
+    }
+
+    .setting-label {
+      font-weight: 900;
+      font-size: 0.95rem;
+    }
+
+    .setting-input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 2px solid #E0E0E0;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--text-dark);
+      text-align: center;
+    }
+
+    .setting-input[type="text"] {
+      text-align: left;
+    }
+
+    .setting-input:focus {
+      outline: none;
+      border-color: #F59E0B;
+    }
+
+    .setting-pct {
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: var(--text-muted);
+      text-align: center;
+      background: #FFF3E0;
+      padding: 4px 2px;
+      border-radius: 8px;
+    }
+
+    .setting-summary {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: #FFF8E1;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 1rem;
+      margin-top: 6px;
+    }
+
+    .setting-error {
+      color: #C62828;
+      font-size: 0.88rem;
+      font-weight: 800;
+      min-height: 22px;
+      margin-top: 6px;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn-dialog {
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: none;
+      font-family: inherit;
+      font-size: 0.98rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      background: #ECEFF1;
+      color: #455A64;
+    }
+
+    .btn-confirm {
+      background: #F59E0B;
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 #B45309;
+    }
+
+    .btn-danger {
+      background: #E53935;
+      color: #FFFFFF;
+      box-shadow: 0 3px 0 #B71C1C;
+    }
+
+    /* 彩帶畫布 */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* 動畫定義 */
+    @keyframes gentleBob {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-3px) rotate(3deg); }
+    }
+
+    @keyframes happyJump {
+      0% { transform: translateY(0) scale(1); }
+      100% { transform: translateY(-8px) scale(1.04); }
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.84); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* 小螢幕響應式調整 */
+    @media (max-width: 760px) {
+      .header-bar {
+        margin: 8px 10px 4px 10px;
+        padding: 8px 12px;
+      }
+      .main-stage {
+        padding: 6px 10px 10px 10px;
+      }
+      .poke-grid {
+        gap: 5px;
+        padding: 8px;
+      }
+      .setting-row {
+        grid-template-columns: 90px 64px 48px 1fr;
+        gap: 5px;
+        padding: 8px;
+      }
+    }
+
+    /* 預覽視窗備援最大化模式（當原生全螢幕受限時自動啟用） */
+    body.theater-mode .header-bar {
+      display: none;
+    }
+
+    body.theater-mode .main-stage {
+      padding: 10px;
+    }
+
+    .btn-exit-theater {
+      display: none;
+      position: fixed;
+      top: 14px;
+      right: 18px;
+      z-index: 40;
+      padding: 8px 14px;
+      border-radius: 14px;
+      border: 2px solid #FFE082;
+      background: rgba(255, 253, 231, 0.95);
+      color: var(--text-dark);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+    }
+
+    body.theater-mode .btn-exit-theater {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 池塘水波背景裝飾 -->
+  <svg class="pond-bg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <circle cx="150" cy="180" r="140" fill="none" stroke="#80DEEA" stroke-width="4" stroke-dasharray="18 14"/>
+    <circle cx="1050" cy="620" r="180" fill="none" stroke="#FFE082" stroke-width="5" stroke-dasharray="24 16"/>
+    <circle cx="980" cy="140" r="95" fill="none" stroke="#A5D6A7" stroke-width="4"/>
+    <circle cx="220" cy="680" r="110" fill="none" stroke="#80DEEA" stroke-width="4"/>
+  </svg>
+
+  <!-- 彩帶慶祝畫布 -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- 備援最大化模式浮動退出按鈕 -->
+  <button type="button" class="btn-exit-theater" id="btn-exit-theater">
+    <span>⛶</span>
+    <span>退出全螢幕</span>
+  </button>
+
+  <!-- 頂部控制列 -->
+  <header class="header-bar">
+    <div class="brand">
+      <!-- 小鴨店長 Logo SVG -->
+      <svg class="brand-duck" viewBox="0 0 100 100" aria-hidden="true">
+        <path d="M22 66 C20 50, 34 46, 52 48 C72 50, 82 58, 80 70 C78 82, 64 86, 48 86 C32 86, 24 78, 22 66 Z" fill="#FFD54F" stroke="#F57F17" stroke-width="3.5"/>
+        <circle cx="45" cy="38" r="20" fill="#FFE082" stroke="#F57F17" stroke-width="3.5"/>
+        <path d="M31 21 Q45 9 59 21 Z" fill="#EF5350" stroke="#C62828" stroke-width="2.5"/>
+        <ellipse cx="25" cy="41" rx="10" ry="5.5" fill="#FF8F00" stroke="#E65100" stroke-width="2.5"/>
+        <circle cx="39" cy="34" r="3.2" fill="#3E2723"/>
+        <circle cx="40" cy="33" r="1.1" fill="#FFFFFF"/>
+        <circle cx="48" cy="42" r="3.8" fill="#FF8A80" opacity="0.6"/>
+      </svg>
+      <h1 class="brand-title">小鴨店長數位戳戳樂</h1>
+    </div>
+
+    <!-- 四大獎項剩餘數量 -->
+    <div class="counters" aria-label="剩餘獎品數量">
+      <div class="counter-pill snack">
+        <span>🍬 零食</span>
+        <span class="counter-num" id="count-snack">41</span>
+      </div>
+      <div class="counter-pill stationery">
+        <span>✏️ 文具</span>
+        <span class="counter-num" id="count-stationery">15</span>
+      </div>
+      <div class="counter-pill plush">
+        <span>🧸 娃娃</span>
+        <span class="counter-num" id="count-plush">3</span>
+      </div>
+      <div class="counter-pill block">
+        <span>👑 積木</span>
+        <span class="counter-num" id="count-block">1</span>
+      </div>
+    </div>
+
+    <!-- 控制按鈕群 -->
+    <div class="controls">
+      <button type="button" class="btn-tool" id="btn-sound" title="切換音效">
+        <span id="sound-icon">🔊</span>
+        <span id="sound-label">音效開</span>
+      </button>
+      <button type="button" class="btn-tool" id="btn-fullscreen" title="切換全螢幕">
+        <span>⛶</span>
+        <span id="fs-label">全螢幕</span>
+      </button>
+      <button type="button" class="btn-tool" id="btn-settings" title="教師設定">
+        <span>⚙️</span>
+        <span>設定</span>
+      </button>
+      <button type="button" class="btn-tool btn-reset" id="btn-reset" title="重新洗牌一盤">
+        <span>🔄</span>
+        <span>重新一盤</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主戳戳樂盤面 -->
+  <main class="main-stage">
+    <div class="board-wrapper">
+      <div class="poke-grid" id="poke-grid" role="grid" aria-label="戳戳樂盤面"></div>
+
+      <!-- 全部戳完後的提示覆蓋層 -->
+      <div class="complete-overlay" id="complete-overlay">
+        <svg width="110" height="110" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="44" fill="#FFF59D" stroke="#FBC02D" stroke-width="4"/>
+          <path d="M24 66 C22 52, 36 48, 52 50 C70 52, 80 58, 78 70 C76 80, 64 84, 48 84 C32 84, 26 76, 24 66 Z" fill="#FFD54F" stroke="#F57F17" stroke-width="3"/>
+          <circle cx="45" cy="40" r="19" fill="#FFE082" stroke="#F57F17" stroke-width="3"/>
+          <ellipse cx="26" cy="43" rx="9" ry="5.5" fill="#FF8F00" stroke="#E65100" stroke-width="2.5"/>
+          <path d="M35 37 Q39 32 43 37" fill="none" stroke="#3E2723" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="47" cy="44" r="3.8" fill="#FF8A80" opacity="0.6"/>
+        </svg>
+        <div class="complete-title">🎉 全部戳完囉！</div>
+        <button type="button" class="btn-primary-large" id="btn-new-round">
+          🦆 開啟新的一盤
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       結果彈跳視窗 (防誤關：點擊背景與按 Esc 均無法關閉，必須按「下一位」)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="result-modal" role="dialog" aria-modal="true" aria-labelledby="prize-main-title">
+    <div class="result-card">
+      <!-- 慶祝小鴨 SVG -->
+      <div class="result-duck-wrap" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <path d="M18 26 L21 33 L28 34 L22 39 L24 46 L18 42 L12 46 L14 39 L8 34 L15 33 Z" fill="#FFCA28"/>
+          <path d="M100 20 L102 26 L108 27 L103 31 L105 37 L100 33 L95 37 L97 31 L92 27 L98 26 Z" fill="#FF7043"/>
+          <path d="M28 74 C26 56, 40 52, 60 54 C82 56, 94 64, 92 78 C90 92, 74 98, 56 98 C38 98, 30 88, 28 74 Z" fill="#FFD54F" stroke="#F57F17" stroke-width="3.5"/>
+          <path d="M74 62 C88 46, 102 52, 94 68 C89 76, 78 76, 72 70 Z" fill="#FFCA28" stroke="#F57F17" stroke-width="3"/>
+          <circle cx="52" cy="42" r="24" fill="#FFE082" stroke="#F57F17" stroke-width="3.5"/>
+          <path d="M36 22 Q52 8 68 22 Z" fill="#EF5350" stroke="#C62828" stroke-width="2.5"/>
+          <circle cx="52" cy="11" r="4" fill="#FFFFFF" stroke="#C62828" stroke-width="2"/>
+          <ellipse cx="28" cy="46" rx="11" ry="6.5" fill="#FF8F00" stroke="#E65100" stroke-width="3"/>
+          <path d="M40 39 Q45 33 50 39" fill="none" stroke="#3E2723" stroke-width="3.5" stroke-linecap="round"/>
+          <circle cx="54" cy="48" r="4.5" fill="#FF8A80" opacity="0.65"/>
+        </svg>
+      </div>
+
+      <div class="result-heading" id="result-box-label">第 1 號戳開囉！恭喜獲得：</div>
+
+      <!-- 超大高對比獎品卡片 -->
+      <div class="prize-banner snack" id="prize-banner">
+        <div class="prize-main-title" id="prize-main-title">🍬 零食</div>
+        <div class="prize-sub-title" id="prize-sub-title">好吃零食區</div>
+      </div>
+
+      <!-- 領取獎勵視覺提醒 -->
+      <div class="stamp-reminder">
+        🎁 請找關主領取獎勵喔！
+      </div>
+
+      <!-- 獨立分隔的解鎖按鈕 -->
+      <div class="result-action-area">
+        <button type="button" class="btn-next-student" id="btn-next-student">
+          下一位（解鎖盤面）
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       教師設定視窗
+       ======================================================================== -->
+  <div class="modal-backdrop" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="dialog-card" style="max-width: 560px;">
+      <div class="dialog-title" id="settings-title">⚙️ 教師設定（調整獎項數量與機率）</div>
+      <div class="dialog-desc">可依現場獎品數量微調各獎項格數（總格數支援 12～100 格），儲存後會自動重新洗牌。</div>
+
+      <div class="setting-row snack">
+        <span class="setting-label" style="color:#B45309;">🍬 零食</span>
+        <input type="number" id="input-snack-count" class="setting-input" min="0" max="100" value="41" aria-label="零食數量">
+        <span class="setting-pct" id="pct-snack">68%</span>
+        <input type="text" id="input-snack-sub" class="setting-input" maxlength="14" value="好吃零食區" placeholder="提示文字" aria-label="零食副標題">
+      </div>
+
+      <div class="setting-row stationery">
+        <span class="setting-label" style="color:#1565C0;">✏️ 文具</span>
+        <input type="number" id="input-stationery-count" class="setting-input" min="0" max="100" value="15" aria-label="文具數量">
+        <span class="setting-pct" id="pct-stationery">25%</span>
+        <input type="text" id="input-stationery-sub" class="setting-input" maxlength="14" value="實用文具區" placeholder="提示文字" aria-label="文具副標題">
+      </div>
+
+      <div class="setting-row plush">
+        <span class="setting-label" style="color:#BE185D;">🧸 娃娃</span>
+        <input type="number" id="input-plush-count" class="setting-input" min="0" max="100" value="3" aria-label="娃娃數量">
+        <span class="setting-pct" id="pct-plush">5%</span>
+        <input type="text" id="input-plush-sub" class="setting-input" maxlength="14" value="可愛娃娃區" placeholder="提示文字" aria-label="娃娃副標題">
+      </div>
+
+      <div class="setting-row block">
+        <span class="setting-label" style="color:#6D28D9;">👑 積木大獎</span>
+        <input type="number" id="input-block-count" class="setting-input" min="0" max="100" value="1" aria-label="積木大獎數量">
+        <span class="setting-pct" id="pct-block">2%</span>
+        <input type="text" id="input-block-sub" class="setting-input" maxlength="14" value="超級幸運大獎！" placeholder="提示文字" aria-label="積木副標題">
+      </div>
+
+      <div class="setting-summary">
+        <span>目前總格數：</span>
+        <span id="settings-total-preview">60 格</span>
+      </div>
+      <div class="setting-error" id="settings-error"></div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn-dialog btn-cancel" id="btn-settings-cancel">取消</button>
+        <button type="button" class="btn-dialog btn-confirm" id="btn-settings-save">套用並重新洗牌</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       重新一盤確認視窗 (防止小朋友誤按清空)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="reset-modal" role="dialog" aria-modal="true" aria-labelledby="reset-title">
+    <div class="dialog-card">
+      <div class="dialog-title" id="reset-title">🔄 確定要重新一盤嗎？</div>
+      <div class="dialog-desc">目前所有已戳開的格子將會復原，並重新隨機洗牌所有獎品位置喔！</div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-dialog btn-cancel" id="btn-reset-cancel">先不要</button>
+        <button type="button" class="btn-dialog btn-danger" id="btn-reset-confirm">確定重新洗牌</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         1. 應用程式狀態與預設設定（預設 60 格：零食 41、文具 15、娃娃 3、積木大獎 1）
+         ====================================================================== */
+      const state = {
+        config: {
+          snack:      { count: 41, title: '🍬 零食',      shortLabel: '🍬 零食', sub: '好吃零食區' },
+          stationery: { count: 15, title: '✏️ 文具',      shortLabel: '✏️ 文具', sub: '實用文具區' },
+          plush:      { count: 3,  title: '🧸 娃娃',      shortLabel: '🧸 娃娃', sub: '可愛娃娃區' },
+          block:      { count: 1,  title: '👑 積木大獎',  shortLabel: '👑 積木', sub: '超級幸運大獎！' }
+        },
+        boxes: [],           // 每個格子: { number, type: 'snack'|'stationery'|'plush'|'block', poked: false }
+        isLocked: false,     // 嚴格防連點鎖定旗標
+        soundEnabled: true   // 音效開關
+      };
+
+      /* ======================================================================
+         2. DOM 元素參照
+         ====================================================================== */
+      const dom = {
+        grid: document.getElementById('poke-grid'),
+        countSnack: document.getElementById('count-snack'),
+        countStationery: document.getElementById('count-stationery'),
+        countPlush: document.getElementById('count-plush'),
+        countBlock: document.getElementById('count-block'),
+        completeOverlay: document.getElementById('complete-overlay'),
+        btnNewRound: document.getElementById('btn-new-round'),
+
+        btnSound: document.getElementById('btn-sound'),
+        soundIcon: document.getElementById('sound-icon'),
+        soundLabel: document.getElementById('sound-label'),
+        btnFullscreen: document.getElementById('btn-fullscreen'),
+        btnExitTheater: document.getElementById('btn-exit-theater'),
+        fsLabel: document.getElementById('fs-label'),
+        btnSettings: document.getElementById('btn-settings'),
+        btnReset: document.getElementById('btn-reset'),
+
+        resultModal: document.getElementById('result-modal'),
+        resultBoxLabel: document.getElementById('result-box-label'),
+        prizeBanner: document.getElementById('prize-banner'),
+        prizeMainTitle: document.getElementById('prize-main-title'),
+        prizeSubTitle: document.getElementById('prize-sub-title'),
+        btnNextStudent: document.getElementById('btn-next-student'),
+
+        settingsModal: document.getElementById('settings-modal'),
+        inputSnackCount: document.getElementById('input-snack-count'),
+        inputSnackSub: document.getElementById('input-snack-sub'),
+        pctSnack: document.getElementById('pct-snack'),
+
+        inputStationeryCount: document.getElementById('input-stationery-count'),
+        inputStationerySub: document.getElementById('input-stationery-sub'),
+        pctStationery: document.getElementById('pct-stationery'),
+
+        inputPlushCount: document.getElementById('input-plush-count'),
+        inputPlushSub: document.getElementById('input-plush-sub'),
+        pctPlush: document.getElementById('pct-plush'),
+
+        inputBlockCount: document.getElementById('input-block-count'),
+        inputBlockSub: document.getElementById('input-block-sub'),
+        pctBlock: document.getElementById('pct-block'),
+
+        settingsTotalPreview: document.getElementById('settings-total-preview'),
+        settingsError: document.getElementById('settings-error'),
+        btnSettingsCancel: document.getElementById('btn-settings-cancel'),
+        btnSettingsSave: document.getElementById('btn-settings-save'),
+
+        resetModal: document.getElementById('reset-modal'),
+        btnResetCancel: document.getElementById('btn-reset-cancel'),
+        btnResetConfirm: document.getElementById('btn-reset-confirm')
+      };
+
+      /* ======================================================================
+         3. Web Audio API 離線合成小鴨音效引擎 (完全免外部音檔)
+         ====================================================================== */
+      const soundEngine = {
+        ctx: null,
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        },
+        playPokeAndDuck(isGrandPrize) {
+          if (!state.soundEnabled) return;
+          try {
+            this.init();
+            if (!this.ctx) return;
+
+            const now = this.ctx.currentTime;
+
+            // 1. 紙張戳破脆響 (短促白噪音通過帶通濾波器)
+            const bufferSize = Math.floor(this.ctx.sampleRate * 0.09);
+            const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+              output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.28));
+            }
+            const whiteNoise = this.ctx.createBufferSource();
+            whiteNoise.buffer = noiseBuffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1400, now);
+            filter.Q.setValueAtTime(1.2, now);
+
+            const noiseGain = this.ctx.createGain();
+            noiseGain.gain.setValueAtTime(0.65, now);
+            noiseGain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+
+            whiteNoise.connect(filter);
+            filter.connect(noiseGain);
+            noiseGain.connect(this.ctx.destination);
+            whiteNoise.start(now);
+
+            // 2. 小鴨「呱！呱！」兩聲可愛叫聲
+            this.triggerQuack(now + 0.07, 0.13);
+            this.triggerQuack(now + 0.24, 0.15);
+
+            // 3. 慶祝和弦鈴聲（積木大獎為華麗上行號角）
+            const notes = isGrandPrize
+              ? [523.25, 659.25, 783.99, 1046.5, 1318.51]
+              : [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((freq, idx) => {
+              const osc = this.ctx.createOscillator();
+              const gain = this.ctx.createGain();
+              osc.type = isGrandPrize ? 'triangle' : 'sine';
+              const startT = now + 0.42 + idx * 0.075;
+              const dur = isGrandPrize ? 0.34 : 0.22;
+              osc.frequency.setValueAtTime(freq, startT);
+
+              gain.gain.setValueAtTime(0.001, startT);
+              gain.gain.linearRampToValueAtTime(isGrandPrize ? 0.26 : 0.18, startT + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.001, startT + dur);
+
+              osc.connect(gain);
+              gain.connect(this.ctx.destination);
+              osc.start(startT);
+              osc.stop(startT + dur + 0.02);
+            });
+          } catch (err) {
+            // 忽略瀏覽器未互動前的音訊限制錯誤
+          }
+        },
+        triggerQuack(startTime, duration) {
+          const osc = this.ctx.createOscillator();
+          const filter = this.ctx.createBiquadFilter();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(460, startTime);
+          osc.frequency.exponentialRampToValueAtTime(240, startTime + duration);
+
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1150, startTime);
+          filter.frequency.exponentialRampToValueAtTime(680, startTime + duration);
+          filter.Q.setValueAtTime(3.2, startTime);
+
+          gain.gain.setValueAtTime(0.001, startTime);
+          gain.gain.linearRampToValueAtTime(0.28, startTime + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc.start(startTime);
+          osc.stop(startTime + duration + 0.02);
+        }
+      };
+
+      /* ======================================================================
+         4. 彩帶慶祝粒子動畫 (Canvas)
+         ====================================================================== */
+      const confetti = {
+        canvas: document.getElementById('confetti-canvas'),
+        ctx: null,
+        particles: [],
+        animId: null,
+        colors: ['#F59E0B', '#1E88E5', '#EC4899', '#8B5CF6', '#FACC15', '#43A047'],
+        init() {
+          this.ctx = this.canvas.getContext('2d');
+          this.resize();
+          window.addEventListener('resize', () => this.resize());
+        },
+        resize() {
+          this.canvas.width = window.innerWidth;
+          this.canvas.height = window.innerHeight;
+        },
+        burst(count = 75) {
+          if (!this.ctx) this.init();
+          const cx = this.canvas.width / 2;
+          const cy = this.canvas.height * 0.42;
+
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 5 + Math.random() * 12;
+            this.particles.push({
+              x: cx,
+              y: cy,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 4,
+              size: 7 + Math.random() * 7,
+              color: this.colors[Math.floor(Math.random() * this.colors.length)],
+              rotation: Math.random() * 360,
+              vRot: (Math.random() - 0.5) * 14,
+              life: 1
+            });
+          }
+          if (!this.animId) {
+            this.loop();
+          }
+        },
+        loop() {
+          this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            const p = this.particles[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.36; // 重力
+            p.vx *= 0.98;
+            p.rotation += p.vRot;
+            p.life -= 0.014;
+
+            if (p.life <= 0) {
+              this.particles.splice(i, 1);
+              continue;
+            }
+
+            this.ctx.save();
+            this.ctx.translate(p.x, p.y);
+            this.ctx.rotate((p.rotation * Math.PI) / 180);
+            this.ctx.globalAlpha = Math.max(0, p.life);
+            this.ctx.fillStyle = p.color;
+            this.ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+            this.ctx.restore();
+          }
+
+          if (this.particles.length > 0) {
+            this.animId = requestAnimationFrame(() => this.loop());
+          } else {
+            this.animId = null;
+          }
+        }
+      };
+
+      /* ======================================================================
+         5. 核心遊戲邏輯：洗牌、算欄列、渲染盤面與防連點處理
+         ====================================================================== */
+      function shuffleArray(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = arr[i];
+          arr[i] = arr[j];
+          arr[j] = temp;
+        }
+        return arr;
+      }
+
+      /**
+       * 依總格數計算最適合橫向螢幕的欄列比例
+       */
+      function computeGridDimensions(total) {
+        if (total === 60) return { cols: 10, rows: 6 };
+        const targetRatio = 1.65;
+        let bestCols = Math.ceil(Math.sqrt(total * targetRatio));
+        let bestRows = Math.ceil(total / bestCols);
+        let bestWaste = bestCols * bestRows - total;
+
+        for (let c = 4; c <= 14; c++) {
+          const r = Math.ceil(total / c);
+          if (r < 2 || r > 10) continue;
+          const waste = c * r - total;
+          const ratioDiff = Math.abs(c / r - targetRatio);
+          if (waste < bestWaste || (waste === bestWaste && ratioDiff < Math.abs(bestCols / bestRows - targetRatio))) {
+            bestCols = c;
+            bestRows = r;
+            bestWaste = waste;
+          }
+        }
+        return { cols: bestCols, rows: bestRows };
+      }
+
+      /**
+       * 建立全新的一盤並隨機洗牌
+       */
+      function initBoard() {
+        const pool = [];
+        for (let i = 0; i < state.config.snack.count; i++) pool.push('snack');
+        for (let i = 0; i < state.config.stationery.count; i++) pool.push('stationery');
+        for (let i = 0; i < state.config.plush.count; i++) pool.push('plush');
+        for (let i = 0; i < state.config.block.count; i++) pool.push('block');
+
+        shuffleArray(pool);
+
+        state.boxes = pool.map((type, index) => ({
+          number: index + 1,
+          type: type,
+          poked: false
+        }));
+
+        state.isLocked = false;
+        dom.grid.classList.remove('locked');
+        dom.resultModal.classList.remove('show');
+        dom.completeOverlay.classList.remove('show');
+
+        renderBoard();
+        updateCounters();
+      }
+
+      /**
+       * 更新頂部剩餘數量計數器與全部戳完判定
+       */
+      function updateCounters() {
+        const rem = { snack: 0, stationery: 0, plush: 0, block: 0 };
+
+        state.boxes.forEach((box) => {
+          if (!box.poked && rem[box.type] !== undefined) {
+            rem[box.type]++;
+          }
+        });
+
+        dom.countSnack.textContent = rem.snack;
+        dom.countStationery.textContent = rem.stationery;
+        dom.countPlush.textContent = rem.plush;
+        dom.countBlock.textContent = rem.block;
+
+        const totalRem = rem.snack + rem.stationery + rem.plush + rem.block;
+        if (totalRem === 0 && !state.isLocked) {
+          dom.completeOverlay.classList.add('show');
+        }
+      }
+
+      /**
+       * 渲染戳戳樂網格
+       */
+      function renderBoard() {
+        const { cols, rows } = computeGridDimensions(state.boxes.length);
+        dom.grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+        dom.grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+        dom.grid.innerHTML = '';
+
+        state.boxes.forEach((box, idx) => {
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'poke-cell ' + (box.poked ? 'poked' : 'unpoked');
+          cell.setAttribute('aria-label', box.poked ? `第 ${box.number} 號已戳開` : `第 ${box.number} 號戳戳樂`);
+
+          if (!box.poked) {
+            cell.innerHTML = `
+              <span class="cell-number">${box.number}</span>
+              <svg class="cell-watermark" viewBox="0 0 60 60" aria-hidden="true">
+                <path d="M14 40 C12 30, 22 28, 34 29 C46 30, 52 35, 50 43 C48 50, 38 52, 28 52 C18 52, 15 47, 14 40 Z" fill="#F57F17"/>
+                <circle cx="28" cy="22" r="12" fill="#F57F17"/>
+                <ellipse cx="14" cy="24" rx="6" ry="3.5" fill="#E65100"/>
+              </svg>
+            `;
+            cell.addEventListener('click', () => handlePoke(idx));
+          } else {
+            const prizeInfo = state.config[box.type];
+            cell.disabled = true;
+            cell.innerHTML = `
+              <svg class="torn-edge-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <polygon points="0,0 24,0 18,14 8,10" fill="#FFE082" opacity="0.88"/>
+                <polygon points="76,0 100,0 92,16 82,9" fill="#FFF59D" opacity="0.88"/>
+                <polygon points="0,84 12,78 20,100 0,100" fill="#FFF59D" opacity="0.88"/>
+                <polygon points="84,82 100,76 100,100 76,100" fill="#FFE082" opacity="0.88"/>
+              </svg>
+              <span class="poked-num-tag">#${box.number}</span>
+              <span class="poked-badge ${box.type}">${prizeInfo.shortLabel}</span>
+            `;
+          }
+
+          dom.grid.appendChild(cell);
+        });
+      }
+
+      /**
+       * 處理學生戳開格子（嚴格鎖定，防止連點多格）
+       */
+      function handlePoke(index) {
+        if (state.isLocked) return;
+        const box = state.boxes[index];
+        if (!box || box.poked) return;
+
+        // 1. 立即鎖定盤面
+        state.isLocked = true;
+        dom.grid.classList.add('locked');
+
+        // 2. 更新格子狀態與計數
+        box.poked = true;
+        renderBoard();
+        updateCounters();
+
+        // 3. 播放音效與彩帶動畫（大獎加倍彩帶）
+        const isGrandPrize = box.type === 'block';
+        soundEngine.playPokeAndDuck(isGrandPrize);
+        confetti.burst(isGrandPrize ? 150 : 75);
+
+        // 4. 顯示結果彈跳視窗
+        const prizeInfo = state.config[box.type];
+        dom.resultBoxLabel.textContent = `第 ${box.number} 號戳開囉！恭喜獲得：`;
+        dom.prizeBanner.className = `prize-banner ${box.type}`;
+        dom.prizeMainTitle.textContent = prizeInfo.title;
+        dom.prizeSubTitle.textContent = prizeInfo.sub || '';
+
+        dom.resultModal.classList.add('show');
+        dom.btnNextStudent.focus();
+      }
+
+      /**
+       * 關主或小志工按下「下一位」解鎖盤面
+       */
+      function unlockNextStudent() {
+        dom.resultModal.classList.remove('show');
+        state.isLocked = false;
+        dom.grid.classList.remove('locked');
+        updateCounters();
+      }
+
+      /* ======================================================================
+         6. 教師設定視窗、全螢幕、音效與重置控制
+         ====================================================================== */
+      function openSettings() {
+        dom.inputSnackCount.value = state.config.snack.count;
+        dom.inputSnackSub.value = state.config.snack.sub;
+
+        dom.inputStationeryCount.value = state.config.stationery.count;
+        dom.inputStationerySub.value = state.config.stationery.sub;
+
+        dom.inputPlushCount.value = state.config.plush.count;
+        dom.inputPlushSub.value = state.config.plush.sub;
+
+        dom.inputBlockCount.value = state.config.block.count;
+        dom.inputBlockSub.value = state.config.block.sub;
+
+        dom.settingsError.textContent = '';
+        updateSettingsPreview();
+        dom.settingsModal.classList.add('show');
+      }
+
+      function updateSettingsPreview() {
+        const s = Math.max(0, parseInt(dom.inputSnackCount.value, 10) || 0);
+        const st = Math.max(0, parseInt(dom.inputStationeryCount.value, 10) || 0);
+        const p = Math.max(0, parseInt(dom.inputPlushCount.value, 10) || 0);
+        const b = Math.max(0, parseInt(dom.inputBlockCount.value, 10) || 0);
+        const total = s + st + p + b;
+
+        dom.settingsTotalPreview.textContent = `${total} 格`;
+        dom.pctSnack.textContent = total > 0 ? `${Math.round((s / total) * 100)}%` : '0%';
+        dom.pctStationery.textContent = total > 0 ? `${Math.round((st / total) * 100)}%` : '0%';
+        dom.pctPlush.textContent = total > 0 ? `${Math.round((p / total) * 100)}%` : '0%';
+        dom.pctBlock.textContent = total > 0 ? `${Math.round((b / total) * 100)}%` : '0%';
+
+        if (total < 12 || total > 100) {
+          dom.settingsTotalPreview.style.color = '#C62828';
+        } else {
+          dom.settingsTotalPreview.style.color = '#2E7D32';
+        }
+      }
+
+      function saveSettings() {
+        const sCount = Math.max(0, parseInt(dom.inputSnackCount.value, 10) || 0);
+        const stCount = Math.max(0, parseInt(dom.inputStationeryCount.value, 10) || 0);
+        const pCount = Math.max(0, parseInt(dom.inputPlushCount.value, 10) || 0);
+        const bCount = Math.max(0, parseInt(dom.inputBlockCount.value, 10) || 0);
+        const total = sCount + stCount + pCount + bCount;
+
+        if (total < 12 || total > 100) {
+          dom.settingsError.textContent = '⚠️ 總格數請設定在 12 格 ～ 100 格之間喔！';
+          return;
+        }
+
+        state.config.snack.count = sCount;
+        state.config.snack.sub = dom.inputSnackSub.value.trim() || '好吃零食區';
+
+        state.config.stationery.count = stCount;
+        state.config.stationery.sub = dom.inputStationerySub.value.trim() || '實用文具區';
+
+        state.config.plush.count = pCount;
+        state.config.plush.sub = dom.inputPlushSub.value.trim() || '可愛娃娃區';
+
+        state.config.block.count = bCount;
+        state.config.block.sub = dom.inputBlockSub.value.trim() || '超級幸運大獎！';
+
+        dom.settingsModal.classList.remove('show');
+        initBoard();
+      }
+
+      function toggleSound() {
+        state.soundEnabled = !state.soundEnabled;
+        if (state.soundEnabled) {
+          dom.btnSound.classList.remove('muted');
+          dom.soundIcon.textContent = '🔊';
+          dom.soundLabel.textContent = '音效開';
+          soundEngine.init();
+        } else {
+          dom.btnSound.classList.add('muted');
+          dom.soundIcon.textContent = '🔇';
+          dom.soundLabel.textContent = '靜音中';
+        }
+      }
+
+      function toggleFullscreen() {
+        const isTheater = document.body.classList.contains('theater-mode');
+
+        if (isTheater) {
+          document.body.classList.remove('theater-mode');
+          dom.fsLabel.textContent = '全螢幕';
+          return;
+        }
+
+        if (!document.fullscreenElement) {
+          const el = document.documentElement;
+          if (el && el.requestFullscreen) {
+            el.requestFullscreen().catch(() => {
+              // 若受限於 iframe 權限政策，改用備援最大化版面
+              document.body.classList.add('theater-mode');
+              dom.fsLabel.textContent = '退出全螢幕';
+            });
+          } else {
+            document.body.classList.add('theater-mode');
+            dom.fsLabel.textContent = '退出全螢幕';
+          }
+        } else if (document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      document.addEventListener('fullscreenchange', () => {
+        const isActive = Boolean(document.fullscreenElement) || document.body.classList.contains('theater-mode');
+        dom.fsLabel.textContent = isActive ? '退出全螢幕' : '全螢幕';
+      });
+
+      dom.btnSound.addEventListener('click', toggleSound);
+      dom.btnFullscreen.addEventListener('click', toggleFullscreen);
+      dom.btnExitTheater.addEventListener('click', toggleFullscreen);
+      dom.btnNextStudent.addEventListener('click', unlockNextStudent);
+
+      // 防止鍵盤 Esc 誤關結果視窗（只有設定與重置確認視窗允許 Esc 關閉）
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (dom.resultModal.classList.contains('show')) {
+            e.preventDefault();
+          } else if (dom.settingsModal.classList.contains('show')) {
+            dom.settingsModal.classList.remove('show');
+          } else if (dom.resetModal.classList.contains('show')) {
+            dom.resetModal.classList.remove('show');
+          }
+        }
+      });
+
+      dom.btnSettings.addEventListener('click', openSettings);
+      dom.btnSettingsCancel.addEventListener('click', () => dom.settingsModal.classList.remove('show'));
+      dom.btnSettingsSave.addEventListener('click', saveSettings);
+      dom.inputSnackCount.addEventListener('input', updateSettingsPreview);
+      dom.inputStationeryCount.addEventListener('input', updateSettingsPreview);
+      dom.inputPlushCount.addEventListener('input', updateSettingsPreview);
+      dom.inputBlockCount.addEventListener('input', updateSettingsPreview);
+
+      dom.btnReset.addEventListener('click', () => dom.resetModal.classList.add('show'));
+      dom.btnResetCancel.addEventListener('click', () => dom.resetModal.classList.remove('show'));
+      dom.btnResetConfirm.addEventListener('click', () => {
+        dom.resetModal.classList.remove('show');
+        initBoard();
+      });
+
+      dom.btnNewRound.addEventListener('click', initBoard);
+
+      // 啟動初始化
+      window.addEventListener('load', () => {
+        confetti.init();
+        initBoard();
+      });
+    })();
+  </script>
+</body>
+</html>
