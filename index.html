@@ -798,7 +798,7 @@
     <!-- 四大獎項剩餘數量 -->
     <div class="counters" aria-label="剩餘獎品數量">
       <div class="counter-pill snack">
-        <span>🍬 零食</span>
+        <span>🍬 餅乾</span>
         <span class="counter-num" id="count-snack">41</span>
       </div>
       <div class="counter-pill stationery">
@@ -884,8 +884,8 @@
 
       <!-- 超大高對比獎品卡片 -->
       <div class="prize-banner snack" id="prize-banner">
-        <div class="prize-main-title" id="prize-main-title">🍬 零食</div>
-        <div class="prize-sub-title" id="prize-sub-title">好吃零食區</div>
+        <div class="prize-main-title" id="prize-main-title">🍬 餅乾</div>
+        <div class="prize-sub-title" id="prize-sub-title">好吃餅乾區</div>
       </div>
 
       <!-- 領取獎勵視覺提醒 -->
@@ -911,10 +911,10 @@
       <div class="dialog-desc">可依現場獎品數量微調各獎項格數（總格數支援 12～100 格），儲存後會自動重新洗牌。</div>
 
       <div class="setting-row snack">
-        <span class="setting-label" style="color:#B45309;">🍬 零食</span>
-        <input type="number" id="input-snack-count" class="setting-input" min="0" max="100" value="41" aria-label="零食數量">
+        <span class="setting-label" style="color:#B45309;">🍬 餅乾</span>
+        <input type="number" id="input-snack-count" class="setting-input" min="0" max="100" value="41" aria-label="餅乾數量">
         <span class="setting-pct" id="pct-snack">68%</span>
-        <input type="text" id="input-snack-sub" class="setting-input" maxlength="14" value="好吃零食區" placeholder="提示文字" aria-label="零食副標題">
+        <input type="text" id="input-snack-sub" class="setting-input" maxlength="14" value="好吃餅乾區" placeholder="提示文字" aria-label="餅乾副標題">
       </div>
 
       <div class="setting-row stationery">
@@ -974,7 +974,7 @@
          ====================================================================== */
       const state = {
         config: {
-          snack:      { count: 41, title: '🍬 零食',      shortLabel: '🍬 零食', sub: '好吃零食區' },
+          snack:      { count: 41, title: '🍬 餅乾',      shortLabel: '🍬 餅乾', sub: '好吃餅乾區' },
           stationery: { count: 15, title: '✏️ 文具',      shortLabel: '✏️ 文具', sub: '實用文具區' },
           plush:      { count: 3,  title: '🧸 娃娃',      shortLabel: '🧸 娃娃', sub: '可愛娃娃區' },
           block:      { count: 1,  title: '👑 積木大獎',  shortLabel: '👑 積木', sub: '超級幸運大獎！' }
@@ -1446,7 +1446,7 @@
         }
 
         state.config.snack.count = sCount;
-        state.config.snack.sub = dom.inputSnackSub.value.trim() || '好吃零食區';
+        state.config.snack.sub = dom.inputSnackSub.value.trim() || '好吃餅乾區';
 
         state.config.stationery.count = stCount;
         state.config.stationery.sub = dom.inputStationerySub.value.trim() || '實用文具區';
